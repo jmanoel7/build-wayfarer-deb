@@ -29,68 +29,68 @@ STAGE_DIR="$WORKDIR/stage"
 
 log() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
 die() {
-  printf '\033[1;31merro:\033[0m %s\n' "$*" >&2
-  exit 1
+	printf '\033[1;31merro:\033[0m %s\n' "$*" >&2
+	exit 1
 }
 
 # --- verificacoes ------------------------------------------------------------
 
 SUDO=(sudo)
 if [[ "$(id -u)" -eq 0 ]]; then
-  [[ "$ALLOW_ROOT" == "1" ]] ||
-    die "nao rode como root; o script usa sudo apenas para instalar dependencias (ou use ALLOW_ROOT=1 em containers)."
-  SUDO=()
+	[[ "$ALLOW_ROOT" == "1" ]] ||
+		die "nao rode como root; o script usa sudo apenas para instalar dependencias (ou use ALLOW_ROOT=1 em containers)."
+	SUDO=()
 fi
 
 if [[ -r /etc/os-release ]]; then
-  # shellcheck disable=SC1091
-  . /etc/os-release
-  if [[ "${VERSION_CODENAME:-}" != "trixie" ]]; then
-    echo "aviso: este script foi feito para Debian trixie (detectado: ${PRETTY_NAME:-desconhecido})." >&2
-  fi
+	# shellcheck disable=SC1091
+	. /etc/os-release
+	if [[ "${VERSION_CODENAME:-}" != "trixie" ]]; then
+		echo "aviso: este script foi feito para Debian trixie (detectado: ${PRETTY_NAME:-desconhecido})." >&2
+	fi
 fi
 
 # --- dependencias de build ---------------------------------------------------
 
 BUILD_DEPS=(
-  git
-  ca-certificates
-  file
-  build-essential
-  meson
-  ninja-build
-  pkg-config
-  valac
-  blueprint-compiler
-  gettext
-  desktop-file-utils
-  libglib2.0-dev
-  libgtk-4-dev
-  libgstreamer1.0-dev
-  libgstreamer-plugins-base1.0-dev
-  libpulse-dev
-  libportal-dev
-  libportal-gtk4-dev
-  libx11-dev
-  libxrandr-dev
-  libjson-glib-dev
-  libgee-0.8-dev
-  gir1.2-gtk-4.0
-  dpkg-dev
-  fakeroot
+	git
+	ca-certificates
+	file
+	build-essential
+	meson
+	ninja-build
+	pkg-config
+	valac
+	blueprint-compiler
+	gettext
+	desktop-file-utils
+	libglib2.0-dev
+	libgtk-4-dev
+	libgstreamer1.0-dev
+	libgstreamer-plugins-base1.0-dev
+	libpulse-dev
+	libportal-dev
+	libportal-gtk4-dev
+	libx11-dev
+	libxrandr-dev
+	libjson-glib-dev
+	libgee-0.8-dev
+	gir1.2-gtk-4.0
+	dpkg-dev
+	fakeroot
 )
 
 if [[ "$SKIP_DEPS" != "1" ]]; then
-  log "Instalando dependencias de build"
-  "${SUDO[@]}" apt-get update
-  # Pacotes opcionais que podem nao existir: instala um a um sem abortar.
-  for p in "${BUILD_DEPS[@]}"; do
-    if apt-cache show "$p" >/dev/null 2>&1; then
-      "${SUDO[@]}" apt-get install -y --no-install-recommends "$p"
-    else
-      echo "aviso: pacote '$p' nao encontrado no apt, ignorando." >&2
-    fi
-  done
+	log "Instalando dependencias de build"
+	"${SUDO[@]}" apt-get update
+	# Pacotes opcionais que podem nao existir: instala um a um sem abortar.
+	for p in "${BUILD_DEPS[@]}"; do
+		if apt-cache show "$p" >/dev/null 2>&1; then
+			"${SUDO[@]}" apt-get install -y --no-install-recommends "$p"
+		else
+			echo "aviso: pacote '$p' nao encontrado no apt, ignorando." >&2
+		fi
+	done
 fi
 
 # --- codigo-fonte ------------------------------------------------------------
@@ -98,31 +98,31 @@ fi
 mkdir -p "$WORKDIR"
 
 if [[ -d "$SRC_DIR/.git" ]]; then
-  log "Atualizando fonte em $SRC_DIR"
-  git -C "$SRC_DIR" fetch --tags --prune origin
+	log "Atualizando fonte em $SRC_DIR"
+	git -C "$SRC_DIR" fetch --tags --prune origin
 else
-  log "Clonando $REPO_URL"
-  git clone "$REPO_URL" "$SRC_DIR"
+	log "Clonando $REPO_URL"
+	git clone "$REPO_URL" "$SRC_DIR"
 fi
 
 git -C "$SRC_DIR" checkout --force "$REF"
 # Se REF for um branch, avanca para o ultimo commit remoto.
 if git -C "$SRC_DIR" show-ref --verify --quiet "refs/remotes/origin/$REF"; then
-  git -C "$SRC_DIR" reset --hard "origin/$REF"
+	git -C "$SRC_DIR" reset --hard "origin/$REF"
 fi
 
 COMMIT="$(git -C "$SRC_DIR" rev-parse --short HEAD)"
 LAST_TAG="$(git -C "$SRC_DIR" describe --tags --abbrev=0 2>/dev/null || true)"
 LAST_TAG="${LAST_TAG#v}"
 if ! [[ "$LAST_TAG" =~ ^[0-9] ]]; then
-  LAST_TAG="0.0"
+	LAST_TAG="0.0"
 fi
 
 # Se o checkout esta exatamente numa tag, usa a versao limpa.
 if git -C "$SRC_DIR" describe --tags --exact-match >/dev/null 2>&1; then
-  VERSION="$LAST_TAG-1"
+	VERSION="$LAST_TAG-1"
 else
-  VERSION="${LAST_TAG}+git$(date +%Y%m%d).${COMMIT}-1"
+	VERSION="${LAST_TAG}+git$(date +%Y%m%d).${COMMIT}-1"
 fi
 
 ARCH="$(dpkg --print-architecture)"
@@ -135,9 +135,9 @@ log "Versao do pacote: $VERSION ($ARCH)"
 log "Configurando com meson"
 rm -rf "$BUILD_DIR" "$STAGE_DIR"
 meson setup "$BUILD_DIR" "$SRC_DIR" \
-  --buildtype=release \
-  --prefix=/usr \
-  --libdir=lib
+	--buildtype=release \
+	--prefix=/usr \
+	--libdir=lib
 
 log "Compilando"
 ninja -C "$BUILD_DIR"
@@ -151,7 +151,7 @@ rm -f "$STAGE_DIR/usr/share/glib-2.0/schemas/gschemas.compiled"
 
 # Remove binarios de simbolos para reduzir tamanho.
 find "$STAGE_DIR" -type f -perm /111 -exec sh -c \
-  'file -b "$1" | grep -q "^ELF" && strip --strip-unneeded "$1" 2>/dev/null || true' _ {} \;
+	'file -b "$1" | grep -q "^ELF" && strip --strip-unneeded "$1" 2>/dev/null || true' _ {} \;
 
 # --- dependencias de runtime -------------------------------------------------
 
@@ -171,25 +171,25 @@ Description: temporario
 EOF
 
 mapfile -t ELF_FILES < <(
-  find "$STAGE_DIR" -type f -perm /111 -exec sh -c \
-    'file -b "$1" | grep -q "^ELF" && echo "$1"' _ {} \;
+	find "$STAGE_DIR" -type f -perm /111 -exec sh -c \
+		'file -b "$1" | grep -q "^ELF" && echo "$1"' _ {} \;
 )
 
 AUTO_DEPS=""
 if [[ ${#ELF_FILES[@]} -gt 0 ]]; then
-  # shellcheck disable=SC2046
-  AUTO_DEPS="$(cd "$SHLIBS_TMP" && dpkg-shlibdeps -O -e"${ELF_FILES[0]}" \
-    $(printf -- '-e%s ' "${ELF_FILES[@]:1}") 2>/dev/null |
-    sed -n 's/^shlibs:Depends=//p')"
+	# shellcheck disable=SC2046
+	AUTO_DEPS="$(cd "$SHLIBS_TMP" && dpkg-shlibdeps -O -e"${ELF_FILES[0]}" \
+		$(printf -- '-e%s ' "${ELF_FILES[@]:1}") 2>/dev/null |
+		sed -n 's/^shlibs:Depends=//p')"
 fi
 
 # Dependencias que o dpkg-shlibdeps nao enxerga (plugins em tempo de execucao).
 RUNTIME_DEPS="xdg-desktop-portal, pipewire, gstreamer1.0-pipewire, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-ugly, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-pulseaudio, libglib2.0-bin, gsettings-desktop-schemas"
 
 if [[ -n "$AUTO_DEPS" ]]; then
-  DEPENDS="$AUTO_DEPS, $RUNTIME_DEPS"
+	DEPENDS="$AUTO_DEPS, $RUNTIME_DEPS"
 else
-  DEPENDS="$RUNTIME_DEPS"
+	DEPENDS="$RUNTIME_DEPS"
 fi
 
 RECOMMENDS="wireplumber, xdg-desktop-portal-gnome | xdg-desktop-portal-wlr | xdg-desktop-portal-gtk"
