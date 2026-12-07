@@ -8,7 +8,7 @@ e gera um pacote `.deb` para **Debian 13 (trixie)**.
 
 ## Requisitos
 
-- Debian 13 (trixie), amd64 ou arm64
+- Debian 13 (trixie), amd64
 - Usuário comum com `sudo` (usado apenas para instalar as dependências de build)
 - Acesso à internet (clona o repositório do Codeberg)
 
