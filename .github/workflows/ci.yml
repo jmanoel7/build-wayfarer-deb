@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # toda segunda: detecta quebras com o upstream/trixie
+
+jobs:
+  lint:
+    name: Lint (shellcheck + shfmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ferramentas
+        run: sudo apt-get update && sudo apt-get install -y shellcheck shfmt
+      - name: shellcheck
+        run: shellcheck build-wayfarer-deb.sh
+      - name: shfmt
+        run: shfmt -d build-wayfarer-deb.sh
+
+  build:
+    name: Build .deb (Debian trixie)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      ALLOW_ROOT: "1"
+      WORKDIR: ${{ github.workspace }}/work
+      MAINTAINER: "GitHub Actions <actions@github.com>"
+    steps:
+      - name: Preparar container
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Compilar e gerar o .deb
+        run: ./build-wayfarer-deb.sh
+      - name: Inspecionar pacote
+        run: |
+          deb="$(ls work/wayfarer_*.deb)"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+      - name: Testar instalação
+        run: |
+          apt-get install -y "$(ls work/wayfarer_*.deb)"
+          test -x /usr/bin/wayfarer
+          if ldd /usr/bin/wayfarer | grep "not found"; then
+            echo "Bibliotecas faltando" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayfarer-deb-trixie
+          path: work/wayfarer_*.deb
+          if-no-files-found: error
