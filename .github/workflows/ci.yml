@@ -42,7 +42,7 @@ jobs:
           dpkg-deb --contents "$deb"
       - name: Testar instalação
         run: |
-          apt-get install -y "$(ls work/wayfarer_*.deb)"
+          apt-get install -y "$(realpath work/wayfarer_*.deb)"
           test -x /usr/bin/wayfarer
           if ldd /usr/bin/wayfarer | grep "not found"; then
             echo "Bibliotecas faltando" >&2
